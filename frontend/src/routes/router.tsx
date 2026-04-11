@@ -13,10 +13,12 @@ export const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      {
-        element: <ProtectedLayout />,
-        children: [{ path: 'dashboard', element: <DashboardPage /> }],
-      },
+    ],
+  },
+  {
+    element: <ProtectedLayout />,
+    children: [
+      { path: 'dashboard', element: <DashboardPage /> },
     ],
   },
   {
