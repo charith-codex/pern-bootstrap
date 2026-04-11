@@ -8,6 +8,8 @@ import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 
+import { ProfilePage } from '@/features/profile/pages/profile-page'
+
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -19,6 +21,7 @@ export const router = createBrowserRouter([
     element: <ProtectedLayout />,
     children: [
       { path: 'dashboard', element: <DashboardPage /> },
+      { path: 'profile', element: <ProfilePage /> },
     ],
   },
   {
