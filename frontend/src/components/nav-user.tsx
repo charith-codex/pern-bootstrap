@@ -39,9 +39,13 @@ export function NavUser({
   const navigate = useNavigate()
 
   async function handleSignOut() {
-    await signOut()
-    toast.success('Signed out')
-    navigate('/login')
+    await signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          window.location.href = '/login'
+        }
+      }
+    })
   }
 
   // Safe checks since user could be null initially or undefined

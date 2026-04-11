@@ -19,13 +19,15 @@ export function RegisterForm() {
     e.preventDefault()
     setIsPending(true)
     try {
-      const { error } = await signUp.email({ name, email, password })
-      if (error) {
-        toast.error(error.message || 'Registration failed')
-        return
-      }
-      toast.success('Account created! Welcome aboard 🎉')
-      navigate('/dashboard')
+      await signUp.email({ name, email, password }, {
+        onSuccess: () => {
+          toast.success('Account created! Welcome aboard 🎉')
+          window.location.href = '/dashboard'
+        },
+        onError: (ctx) => {
+          toast.error(ctx.error.message || 'Registration failed')
+        }
+      })
     } catch (err) {
       toast.error('An unexpected error occurred')
     } finally {

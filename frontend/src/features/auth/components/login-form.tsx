@@ -18,13 +18,15 @@ export function LoginForm() {
     e.preventDefault()
     setIsPending(true)
     try {
-      const { error } = await signIn.email({ email, password })
-      if (error) {
-        toast.error(error.message || 'Sign in failed')
-        return
-      }
-      toast.success('Welcome back!')
-      navigate('/dashboard')
+      await signIn.email({ email, password }, {
+        onSuccess: () => {
+          toast.success('Welcome back!')
+          window.location.href = '/dashboard'
+        },
+        onError: (ctx) => {
+          toast.error(ctx.error.message || 'Sign in failed')
+        }
+      })
     } catch (err) {
       toast.error('An unexpected error occurred')
     } finally {

@@ -23,9 +23,13 @@ export function UserMenu() {
     : '?'
 
   async function handleSignOut() {
-    await signOut()
-    toast.success('Signed out')
-    navigate('/login')
+    await signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          window.location.href = '/login'
+        }
+      }
+    })
   }
 
   return (
