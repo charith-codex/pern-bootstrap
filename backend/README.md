@@ -65,6 +65,21 @@ Build a **production-ready, reusable backend bootstrap** in `backend/` using Exp
 
 ---
 
+## Swagger & API Documentation
+
+This project uses an automated approach to generate Swagger documentation directly from Zod schemas.
+
+- **Tool used**: `@asteasolutions/zod-to-openapi`
+- **How it works**:
+  1. We define validation schemas using Zod.
+  2. We register routes and their schemas in the OpenAPI registry (e.g., in `src/routes/index.ts`).
+  3. `zod-to-openapi` automatically generates the OpenAPI spec.
+  4. `swagger-ui-express` serves the interactive UI at `/api-docs`.
+
+This ensures our documentation is always fully synced with our actual runtime validation schemas, avoiding duplicate work and maintaining a single source of truth!
+
+---
+
 ## Folder Structure
 
 ```
