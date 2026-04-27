@@ -166,8 +166,8 @@ export default defineConfig({
 
 #### `.env.example`
 ```env
-VITE_API_BASE_URL=http://localhost:3000/api
-VITE_AUTH_BASE_URL=http://localhost:3000
+VITE_API_BASE_URL=http://localhost:9000/api
+VITE_AUTH_BASE_URL=http://localhost:9000
 ```
 
 #### `src/config/env.ts`

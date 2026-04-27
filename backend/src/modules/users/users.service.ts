@@ -6,8 +6,8 @@ import { AppError } from "@/middleware/error.middleware";
 
 /** Fields safe to return to the client */
 function sanitizeUser(u: typeof user.$inferSelect) {
-  const { id, name, email, image } = u;
-  return { id, name, email, image };
+  const { id, name, email, image, role } = u;
+  return { id, name, email, image, role };
 }
 
 export async function getUserById(id: string) {

@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import usersRouter from '@/modules/users/users.routes'
+import adminRouter from '@/modules/admin/admin.routes'
 
 export const apiRouter = Router()
 
@@ -16,5 +17,6 @@ apiRouter.get('/health', (_req, res) => {
 })
 
 apiRouter.use('/users', usersRouter)
+apiRouter.use('/admin', adminRouter)
 // Add more module routers here:
 // apiRouter.use('/posts', postsRouter)

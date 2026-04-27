@@ -15,7 +15,7 @@ interface HealthResponse {
 }
 
 export function DashboardPage() {
-  const { user } = useAuth()
+  const { user, role } = useAuth()
   const theme = useTheme()
   const { open: sidebarOpen, toggle: toggleSidebar } = useSidebar()
   const setTheme = useAppStore((s) => s.setTheme)
@@ -57,6 +57,11 @@ export function DashboardPage() {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Email</span>
               <span className="font-medium">{user?.email}</span>
+            </div>
+            <Separator />
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Role</span>
+              <Badge variant="outline" className="capitalize text-xs">{role ?? 'customer'}</Badge>
             </div>
             <Separator />
             <div className="flex justify-between">

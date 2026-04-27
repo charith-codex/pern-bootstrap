@@ -14,7 +14,12 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      // name is optional — not required for login/signup
+      role: {
+        type: 'string',
+        required: false,
+        defaultValue: 'customer',
+        input: false, // not settable by the client on sign-up
+      },
     },
   },
   session: {

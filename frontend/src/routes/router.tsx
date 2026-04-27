@@ -7,8 +7,8 @@ import { NotFoundPage } from '@/pages/not-found-page'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
-
 import { ProfilePage } from '@/features/profile/pages/profile-page'
+import { AdminUsersPage } from '@/features/admin/pages/admin-users-page'
 
 export const router = createBrowserRouter([
   {
@@ -22,6 +22,7 @@ export const router = createBrowserRouter([
     children: [
       { path: 'dashboard', element: <DashboardPage /> },
       { path: 'profile', element: <ProfilePage /> },
+      { path: 'admin/users', element: <AdminUsersPage /> },
     ],
   },
   {

@@ -13,8 +13,7 @@ Build a **production-ready, reusable backend bootstrap** in `backend/` using Exp
 | Runtime      | Bun                            | latest       | JS runtime + package manager                       |
 | Framework    | Express                        | **5.x**      | HTTP server (native async error support)           |
 | Language     | TypeScript                     | **5.x**      | Type safety, strict mode                           |
-| Auth         | better-auth                    | **1.6.0**    | Session/JWT auth engine                            |
-| JWT          | jsonwebtoken                   | **9.x**      | RSA asymmetric token signing & verification        |
+| Auth         | better-auth                    | **1.6.0**    | Session-based auth engine (cookie + DB sessions)   |
 | Validation   | Zod                            | **4.3.6**    | Schema validation, request parsing, OpenAPI types  |
 | ORM          | drizzle-orm                    | **0.45.2**   | Type-safe SQL queries                              |
 | DB Driver    | postgres                       | latest       | PostgreSQL connection (used by Drizzle)            |
@@ -35,7 +34,7 @@ Build a **production-ready, reusable backend bootstrap** in `backend/` using Exp
 - **Zod v4**: New top-level format helpers (`z.email()`, `z.uuid()`), unified error params, `.toJSONSchema()` for OpenAPI spec generation
 - **Drizzle ORM**: `generatedAlwaysAsIdentity()` for PKs, domain-organized schema files, explicit migrations (`generate` → `migrate`)
 - **better-auth**: `toNodeHandler()` bridge for Express, Drizzle adapter, `BETTER_AUTH_SECRET` in env
-- **RSA asymmetric JWT**: 2048-bit+ keys, `algorithms: ['RS256']` enforced, `kid` in header, short-lived access tokens
+- **better-auth sessions**: Cookie-based sessions stored in DB, validated server-side via `auth.api.getSession()` — no JWT tokens issued
 - **tsx** instead of `ts-node` for development — faster and zero-config
 - **Layered architecture**: `Route → Controller → Service → DB` separation
 - **Centralized error handling**: single Express error middleware + typed `AppError` class
@@ -53,9 +52,7 @@ backend/
 ├── drizzle.config.ts                # Drizzle Kit config
 ├── .env.example                     # Environment template
 ├── .env
-├── keys/
-│   ├── private.pem                  # RSA private key (gitignored)
-│   └── public.pem                   # RSA public key
+
 ├── drizzle/                         # Generated migration files
 └── src/
     ├── index.ts                     # Entry point — starts server
@@ -73,12 +70,12 @@ backend/
     │       └── users.schema.ts      # App user profile table
     │
     ├── lib/
-    │   ├── jwt.ts                   # JWT sign/verify with RSA keys
+    
     │   ├── logger.ts                # Pino logger instance
     │   └── swagger.ts               # OpenAPI spec builder from Zod schemas
     │
     ├── middleware/
-    │   ├── auth.middleware.ts       # JWT verification middleware
+    │   ├── auth.middleware.ts       # better-auth session verification middleware
     │   ├── validate.middleware.ts   # Zod request validation middleware
     │   ├── error.middleware.ts      # Centralized error handler
     │   └── not-found.middleware.ts  # 404 handler
@@ -109,12 +106,12 @@ backend/
 bun init -y
 
 # Runtime deps
-bun add express better-auth drizzle-orm postgres jsonwebtoken zod \
+bun add express better-auth drizzle-orm postgres zod \
         swagger-ui-express helmet cors dotenv pino pino-pretty
 
 # Dev deps
 bun add -d typescript tsx drizzle-kit \
-        @types/express @types/node @types/jsonwebtoken @types/cors \
+        @types/express @types/node @types/cors \
         @types/swagger-ui-express eslint prettier
 ```
 
@@ -158,7 +155,6 @@ bun add -d typescript tsx drizzle-kit \
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "generate:keys": "node -e \"require('crypto').generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'pkcs1',format:'pem'},privateKeyEncoding:{type:'pkcs1',format:'pem'}})\" ",
     "lint": "eslint src --ext .ts"
   }
 }
@@ -172,20 +168,14 @@ bun add -d typescript tsx drizzle-kit \
 ```env
 # Server
 NODE_ENV=development
-PORT=3000
+PORT=9000
 
 # Database
 DATABASE_URL=postgresql://user:password@localhost:5432/dbname
 
 # better-auth
 BETTER_AUTH_SECRET=your-super-secret-min-32-chars
-BETTER_AUTH_URL=http://localhost:3000
-
-# JWT RSA Keys (multiline — use \n or file paths)
-JWT_PRIVATE_KEY_PATH=./keys/private.pem
-JWT_PUBLIC_KEY_PATH=./keys/public.pem
-JWT_ACCESS_EXPIRY=15m
-JWT_REFRESH_EXPIRY=7d
+BETTER_AUTH_URL=http://localhost:9000
 
 # CORS
 CORS_ORIGIN=http://localhost:5173
@@ -201,16 +191,15 @@ import 'dotenv/config'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.coerce.number().default(3000),
+  PORT: z.coerce.number().default(9000),
   DATABASE_URL: z.string().min(1),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
-  JWT_PRIVATE_KEY_PATH: z.string(),
-  JWT_PUBLIC_KEY_PATH: z.string(),
-  JWT_ACCESS_EXPIRY: z.string().default('15m'),
-  JWT_REFRESH_EXPIRY: z.string().default('7d'),
   CORS_ORIGIN: z.string().url(),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error']).default('info'),
+  // Admin seed credentials
+  ADMIN_EMAIL: z.string().email(),
+  ADMIN_PASSWORD: z.string().min(8),
 })
 
 export const env = envSchema.parse(process.env)
@@ -269,7 +258,7 @@ export const userProfiles = pgTable('user_profiles', {
 
 ---
 
-### Phase 5 — Auth (better-auth + RSA JWT)
+### Phase 5 — Auth (better-auth session-based)
 
 #### `src/config/auth.ts` — better-auth server instance
 ```ts
@@ -282,45 +271,28 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg' }),
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
-  emailAndPassword: { enabled: true },
+  trustedOrigins: [env.CORS_ORIGIN],
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: false,
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: 'string',
+        required: false,
+        defaultValue: 'customer',
+        input: false, // not settable by the client on sign-up
+      },
+    },
+  },
   session: {
     cookieCache: { enabled: true, maxAge: 5 * 60 }, // 5 min cache
   },
 })
 ```
 
-#### `src/lib/jwt.ts` — RSA asymmetric JWT
-```ts
-import jwt from 'jsonwebtoken'
-import fs from 'fs'
-import { env } from '@/config/env'
-
-const privateKey = fs.readFileSync(env.JWT_PRIVATE_KEY_PATH, 'utf8')
-const publicKey  = fs.readFileSync(env.JWT_PUBLIC_KEY_PATH,  'utf8')
-
-export interface JwtPayload {
-  sub: string   // user id
-  email: string
-  iat?: number
-  exp?: number
-}
-
-export function signAccessToken(payload: Omit<JwtPayload, 'iat' | 'exp'>): string {
-  return jwt.sign(payload, privateKey, {
-    algorithm: 'RS256',
-    expiresIn: env.JWT_ACCESS_EXPIRY,
-    issuer: env.BETTER_AUTH_URL,
-    keyid: 'v1',              // kid — supports key rotation
-  })
-}
-
-export function verifyAccessToken(token: string): JwtPayload {
-  return jwt.verify(token, publicKey, {
-    algorithms: ['RS256'],    // enforce — prevents algorithm confusion attacks
-    issuer: env.BETTER_AUTH_URL,
-  }) as JwtPayload
-}
-```
+> **How it works:** better-auth manages session cookies automatically. On login, it creates a session record in the DB and sets a cookie. Each request, `auth.api.getSession()` validates the cookie and returns the session. No JWT tokens are issued or required.
 
 ---
 
@@ -328,26 +300,49 @@ export function verifyAccessToken(token: string): JwtPayload {
 
 #### `src/middleware/auth.middleware.ts`
 ```ts
-import { Request, Response, NextFunction } from 'express'
-import { verifyAccessToken } from '@/lib/jwt'
+import type { Request, Response, NextFunction } from 'express'
+import { fromNodeHeaders } from 'better-auth/node'
+import { auth } from '@/config/auth'
 import { AppError } from './error.middleware'
+import type { UserRole } from '@/db/schema'
 
 declare global {
   namespace Express {
-    interface Request { user: { id: string; email: string } }
+    interface Request {
+      user: { id: string; email: string; role: UserRole }
+    }
   }
 }
 
-export function authenticate(req: Request, _res: Response, next: NextFunction) {
-  const token = req.headers.authorization?.split(' ')[1]
-  if (!token) throw new AppError(401, 'Missing authorization token')
-
+export async function authenticate(req: Request, _res: Response, next: NextFunction) {
   try {
-    const payload = verifyAccessToken(token)
-    req.user = { id: payload.sub, email: payload.email }
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    })
+
+    if (!session?.user) throw new AppError(401, 'Unauthorized')
+
+    req.user = {
+      id: session.user.id,
+      email: session.user.email,
+      role: ((session.user as Record<string, unknown>).role as UserRole) ?? 'customer',
+    }
     next()
-  } catch {
-    throw new AppError(401, 'Invalid or expired token')
+  } catch (err) {
+    next(err instanceof AppError ? err : new AppError(401, 'Unauthorized'))
+  }
+}
+
+/**
+ * Middleware factory — allows only users with one of the specified roles.
+ * Must be used after `authenticate`.
+ */
+export function requireRole(...roles: UserRole[]) {
+  return (_req: Request, _res: Response, next: NextFunction) => {
+    if (!roles.includes(_req.user?.role)) {
+      return next(new AppError(403, 'Forbidden: insufficient permissions'))
+    }
+    next()
   }
 }
 ```
@@ -592,8 +587,9 @@ export function createApp() {
   app.use(express.json())
   app.use(express.urlencoded({ extended: true }))
 
-  // better-auth routes (mount BEFORE express.json parses body)
-  app.all('/api/auth/*', toNodeHandler(auth))
+  // better-auth: mount BEFORE body parsers (handles its own body reading)
+  // Express 5 uses {*path} instead of * for wildcard catch-all
+  app.all('/api/auth/{*path}', toNodeHandler(auth))
 
   // API routes
   app.use('/api', apiRouter)
@@ -665,17 +661,7 @@ export interface PaginationQuery {
 
 ---
 
-## RSA Key Generation
 
-```bash
-# Generate keys (run once, commit public.pem, NEVER commit private.pem)
-openssl genrsa -out keys/private.pem 2048
-openssl rsa -in keys/private.pem -pubout -out keys/public.pem
-
-# Add to .gitignore:
-# keys/private.pem
-# .env
-```
 
 ---
 
@@ -722,8 +708,8 @@ cd backend
 bun run dev
 
 # Should show:
-# Server running on http://localhost:3000
-# API docs at   http://localhost:3000/api-docs
+# Server running on http://localhost:9000
+# API docs at   http://localhost:9000/api-docs
 
 # Build check
 bun run build
@@ -736,8 +722,8 @@ bun run lint
 - `GET /api-docs` → Swagger UI renders
 - `POST /api/auth/sign-up` → creates user
 - `POST /api/auth/sign-in/email` → returns session
-- `GET /api/users/me` without token → 401
-- `GET /api/users/me` with valid token → 200 + user data
+- `GET /api/users/me` without session cookie → 401
+- `GET /api/users/me` after login → 200 + user data
 - Invalid request body → 422 with Zod error details
 - Unknown route → 404 JSON response
 - Thrown error → consistent JSON error shape
@@ -746,13 +732,13 @@ bun run lint
 
 ## Security Checklist
 
-- [ ] `keys/private.pem` in `.gitignore`
 - [ ] `.env` in `.gitignore`
-- [ ] `algorithms: ['RS256']` enforced in `jwt.verify`
 - [ ] `BETTER_AUTH_SECRET` ≥ 32 chars
+- [ ] `trustedOrigins` restricted to frontend URL
 - [ ] `helmet()` applied globally
 - [ ] CORS `origin` restricted to frontend URL
-- [ ] Short-lived access tokens (15 min)
+- [ ] `credentials: true` on CORS (required for cookies)
 - [ ] Zod validation on all user-controlled input
 - [ ] No `any` in TypeScript (`strict: true`)
 - [ ] Errors never leak stack traces to client
+- [ ] better-auth mounted BEFORE `express.json()` body parser
