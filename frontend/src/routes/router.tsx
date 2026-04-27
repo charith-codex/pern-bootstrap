@@ -9,6 +9,7 @@ import { RegisterPage } from '@/features/auth/pages/register-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { ProfilePage } from '@/features/profile/pages/profile-page'
 import { AdminUsersPage } from '@/features/admin/pages/admin-users-page'
+import { NewsPage } from '@/features/news/pages/news-page'
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: 'dashboard', element: <DashboardPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'admin/users', element: <AdminUsersPage /> },
+      { path: 'news', element: <NewsPage /> },
     ],
   },
   {

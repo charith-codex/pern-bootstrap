@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge"
 import {
   TerminalSquareIcon, BotIcon, BookOpenIcon, Settings2Icon,
   LifeBuoyIcon, SendIcon, FrameIcon, PieChartIcon, MapIcon,
-  TerminalIcon, UsersIcon, LayoutDashboardIcon,
+  TerminalIcon, UsersIcon, LayoutDashboardIcon, NewspaperIcon,
 } from "lucide-react"
 
 const roleColors: Record<string, string> = {
@@ -36,6 +36,12 @@ const baseNav = [
     url: "/dashboard",
     icon: <LayoutDashboardIcon />,
     isActive: true,
+    items: [],
+  },
+  {
+    title: "News",
+    url: "/news",
+    icon: <NewspaperIcon />,
     items: [],
   },
   {

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import usersRouter from '@/modules/users/users.routes'
 import adminRouter from '@/modules/admin/admin.routes'
+import newsRouter from '@/modules/news/news.routes'
 import { registry } from '@/lib/openapi-registry'
 import { z } from 'zod'
 
@@ -48,5 +49,5 @@ apiRouter.get('/health', (_req, res) => {
 
 apiRouter.use('/users', usersRouter)
 apiRouter.use('/admin', adminRouter)
+apiRouter.use('/news', newsRouter)
 // Add more module routers here:
-// apiRouter.use('/posts', postsRouter)
