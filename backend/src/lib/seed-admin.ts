@@ -1,6 +1,4 @@
-import { db } from '@/config/db'
-import { user } from '@/db/schema'
-import { eq } from 'drizzle-orm'
+import { User } from '@/db/models'
 import { auth } from '@/config/auth'
 import { env } from '@/config/env'
 import { logger } from '@/lib/logger'
@@ -15,11 +13,11 @@ export async function seedAdminUser(): Promise<void> {
     const adminPassword = env.ADMIN_PASSWORD
 
     // Check if user already exists
-    const [existing] = await db.select().from(user).where(eq(user.email, adminEmail))
+    const existing = await User.findOne({ where: { email: adminEmail } })
     if (existing) {
       if (existing.role !== 'admin') {
         // Ensure the existing user with that email gets admin role
-        await db.update(user).set({ role: 'admin' }).where(eq(user.email, adminEmail))
+        await existing.update({ role: 'admin' })
         logger.info(`Admin role granted to existing user: ${adminEmail}`)
       } else {
         logger.info('Admin user already exists, skipping seed.')
@@ -43,12 +41,11 @@ export async function seedAdminUser(): Promise<void> {
     }
 
     // Promote to admin role
-    await db
-      .update(user)
-      .set({ role: 'admin' })
-      .where(eq(user.id, result.user.id))
-
-    logger.info(`Admin user seeded successfully: ${adminEmail}`)
+    const user = await User.findByPk(result.user.id)
+    if (user) {
+      await user.update({ role: 'admin' })
+      logger.info(`Admin user seeded successfully: ${adminEmail}`)
+    }
   } catch (err) {
     logger.error(`Error seeding admin user: ${String(err)}`)
   }

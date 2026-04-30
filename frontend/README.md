@@ -2,7 +2,7 @@
 
 ## Goal
 
-Build a **production-ready, reusable frontend bootstrap** in `frontend/` using Vite + React + TypeScript with **bun** as the package manager. All libraries pinned to **latest 2026 versions**.
+Build a **production-ready, reusable frontend bootstrap** in `frontend/` using Vite + React + TypeScript with **npm** as the package manager. All libraries pinned to **latest 2026 versions**.
 
 ---
 
@@ -20,7 +20,7 @@ Build a **production-ready, reusable frontend bootstrap** in `frontend/` using V
 | Server State | @tanstack/react-query     | **5.97**     | API data fetching, caching, mutations                      |
 | Client State | Zustand                   | **5.0.12**   | Lightweight global client state (v5 API)                   |
 | HTTP         | Native fetch              | built-in     | Typed fetch wrapper (zero external HTTP deps)              |
-| Package Mgr  | Bun                       | latest       | Fast installs & script runner                              |
+| Package Mgr  | npm                       | latest       | Package manager & script runner                            |
 
 ---
 
@@ -108,19 +108,19 @@ frontend/
 
 ```bash
 # Inside frontend/
-bun create vite ./ --template react-ts
+npm create vite@latest ./ -- --template react-ts
 
 # Runtime deps
-bun add react-router-dom better-auth @tanstack/react-query zustand sonner
+npm install react-router-dom better-auth @tanstack/react-query zustand sonner
 
 # Dev deps
-bun add -d @tanstack/react-query-devtools tailwindcss @tailwindcss/vite @types/node
+npm install -D @tanstack/react-query-devtools tailwindcss @tailwindcss/vite @types/node
 
 # Init ShadCN (follow prompts: TypeScript ✓, CSS variables ✓, Neutral base)
-bunx shadcn@latest init
+npx shadcn@latest init
 
 # Add components
-bunx shadcn@latest add button card input label dropdown-menu avatar separator sonner
+npx shadcn@latest add button card input label dropdown-menu avatar separator sonner
 ```
 ---
 

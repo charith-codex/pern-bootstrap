@@ -7,17 +7,17 @@ const features = [
   {
     icon: <Zap className="h-5 w-5" />,
     title: 'Blazing Fast',
-    description: 'Vite 8 + Bun for sub-second hot reloads and lightning-fast builds.',
+    description: 'Vite 8 + npm for sub-second hot reloads and lightning-fast builds.',
   },
   {
     icon: <Shield className="h-5 w-5" />,
     title: 'Auth Ready',
-    description: 'better-auth with email/password, session management and RSA-signed JWTs.',
+    description: 'better-auth with email/password, session management.',
   },
   {
     icon: <Layers className="h-5 w-5" />,
     title: 'Full Stack Typed',
-    description: 'End-to-end TypeScript from Drizzle ORM to React — zero type drift.',
+    description: 'End-to-end TypeScript from Sequelize to React — zero type drift.',
   },
 ]
 
@@ -81,7 +81,7 @@ export function HomePage() {
           <div className="flex flex-wrap justify-center gap-2">
             {[
               'PostgreSQL', 'Express', 'React 19', 'Node.js',
-              'TypeScript', 'Drizzle ORM', 'better-auth',
+              'TypeScript', 'Sequelize', 'better-auth',
               'TanStack Query', 'Zustand', 'TailwindCSS v4', 'ShadCN UI',
             ].map((tech) => (
               <Badge key={tech} variant="outline" className="px-3 py-1 text-xs">

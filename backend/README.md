@@ -2,7 +2,7 @@
 
 ## Goal
 
-Build a **production-ready, reusable backend bootstrap** in `backend/` using Express 5 + TypeScript with **bun** as the package manager. All libraries pinned to **latest 2026 versions**.
+Build a **production-ready, reusable backend bootstrap** in `backend/` using Express 5 + TypeScript with **npm** as the package manager. All libraries pinned to **latest 2026 versions**.
 
 ---
 
@@ -10,14 +10,14 @@ Build a **production-ready, reusable backend bootstrap** in `backend/` using Exp
 
 | Layer        | Library                        | Version      | Purpose                                            |
 | ------------ | ------------------------------ | ------------ | -------------------------------------------------- |
-| Runtime      | Bun                            | latest       | JS runtime + package manager                       |
+| Runtime      | Node.js + npm                  | latest       | JS runtime + package manager                       |
 | Framework    | Express                        | **5.x**      | HTTP server (native async error support)           |
 | Language     | TypeScript                     | **5.x**      | Type safety, strict mode                           |
 | Auth         | better-auth                    | **1.6.0**    | Session-based auth engine (cookie + DB sessions)   |
 | Validation   | Zod                            | **4.3.6**    | Schema validation, request parsing, OpenAPI types  |
-| ORM          | drizzle-orm                    | **0.45.2**   | Type-safe SQL queries                              |
-| DB Driver    | postgres                       | latest       | PostgreSQL connection (used by Drizzle)            |
-| Migrations   | drizzle-kit                    | **0.31.x**   | Schema generation & migration management           |
+| ORM          | sequelize                      | **6.x**      | Promise-based Node.js ORM for Postgres             |
+| DB Driver    | pg / pg-hstore                 | latest       | PostgreSQL connection (used by Sequelize)          |
+| Migrations   | sequelize.sync()               | -            | Schema generation & sync                           |
 | API Docs     | swagger-ui-express             | latest       | Serve Swagger UI at `/api-docs`                    |
 | API Spec     | zod-openapi / swagger-jsdoc   | latest       | Generate OpenAPI spec from Zod schemas             |
 | Dev Server   | tsx                            | latest       | Zero-config TS runner (replaces ts-node)           |
@@ -32,8 +32,8 @@ Build a **production-ready, reusable backend bootstrap** in `backend/` using Exp
 
 - **Express 5**: Native async/await error propagation — no need for `express-async-errors` wrapper
 - **Zod v4**: New top-level format helpers (`z.email()`, `z.uuid()`), unified error params, `.toJSONSchema()` for OpenAPI spec generation
-- **Drizzle ORM**: `generatedAlwaysAsIdentity()` for PKs, domain-organized schema files, explicit migrations (`generate` → `migrate`)
-- **better-auth**: `toNodeHandler()` bridge for Express, Drizzle adapter, `BETTER_AUTH_SECRET` in env
+- **Sequelize ORM**: Promise-based Node.js ORM, `sequelize.sync({ alter: true })` for rapid development database syncing.
+- **better-auth**: `toNodeHandler()` bridge for Express, Postgres pool connection, `BETTER_AUTH_SECRET` in env
 - **better-auth sessions**: Cookie-based sessions stored in DB, validated server-side via `auth.api.getSession()` — no JWT tokens issued
 - **tsx** instead of `ts-node` for development — faster and zero-config
 - **Layered architecture**: `Route → Controller → Service → DB` separation
@@ -86,11 +86,8 @@ This ensures our documentation is always fully synced with our actual runtime va
 backend/
 ├── package.json
 ├── tsconfig.json
-├── drizzle.config.ts                # Drizzle Kit config
 ├── .env.example                     # Environment template
 ├── .env
-
-├── drizzle/                         # Generated migration files
 └── src/
     ├── index.ts                     # Entry point — starts server
     ├── app.ts                       # Express app factory (no listen)
@@ -101,10 +98,10 @@ backend/
     │   └── auth.ts                  # better-auth instance
     │
     ├── db/
-    │   └── schema/
-    │       ├── index.ts             # Re-exports all schemas
-    │       ├── auth.schema.ts       # better-auth generated tables
-    │       └── users.schema.ts      # App user profile table
+    │   └── models/
+    │       ├── index.ts             # Re-exports all models
+    │       ├── user.model.ts        # User model mapping to better-auth
+    │       └── news.model.ts        # News articles model
     │
     ├── lib/
     
@@ -138,16 +135,16 @@ backend/
 
 ```bash
 # Inside backend/
-bun init -y
+npm init -y
 
 # Runtime deps
-bun add express better-auth drizzle-orm postgres zod \
+npm install express better-auth sequelize pg pg-hstore zod \
         swagger-ui-express helmet cors dotenv pino pino-pretty
 
 # Dev deps
-bun add -d typescript tsx drizzle-kit \
+npm install -D typescript tsx \
         @types/express @types/node @types/cors \
-        @types/swagger-ui-express eslint prettier
+        @types/pg @types/swagger-ui-express eslint prettier
 ```
 
 ---
@@ -176,17 +173,8 @@ LOG_LEVEL=info
 ## Database Setup Flow
 
 ```bash
-# 1. Generate better-auth schema
-bunx @better-auth/cli generate
-
-# 2. Generate Drizzle migration
-bun run db:generate
-
-# 3. Apply migration to DB
-bun run db:migrate
-
-# 4. Inspect DB in browser (optional)
-bun run db:studio
+# Models are automatically synced with the database on server startup
+# via sequelize.sync({ alter: true }) in src/index.ts
 ```
 ---
 
@@ -196,16 +184,16 @@ bun run db:studio
 cd backend
 
 # Start dev server
-bun run dev
+npm run dev
 
 # Should show:
 # Server running on http://localhost:9000
 # API docs at   http://localhost:9000/api-docs
 
 # Build check
-bun run build
+npm run build
 
 # Lint
-bun run lint
+npm run lint
 ```
 
