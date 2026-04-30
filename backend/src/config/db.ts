@@ -1,7 +1,7 @@
-import { drizzle } from 'drizzle-orm/postgres-js'
-import postgres from 'postgres'
+import { Sequelize } from 'sequelize'
 import { env } from './env'
-import * as schema from '@/db/schema'
 
-const client = postgres(env.DATABASE_URL)
-export const db = drizzle(client, { schema })
+export const sequelize = new Sequelize(env.DATABASE_URL, {
+  dialect: 'postgres',
+  logging: false, // Set to console.log to see SQL queries
+})
