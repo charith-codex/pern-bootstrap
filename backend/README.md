@@ -2,7 +2,7 @@
 
 ## Goal
 
-Build a **production-ready, reusable backend bootstrap** in `backend/` using Express 5 + TypeScript with **bun** as the package manager. All libraries pinned to **latest 2026 versions**.
+Build a **production-ready, reusable backend bootstrap** in `backend/` using Express 5 + TypeScript with **npm** as the package manager. All libraries pinned to **latest 2026 versions**.
 
 ---
 
@@ -10,7 +10,7 @@ Build a **production-ready, reusable backend bootstrap** in `backend/` using Exp
 
 | Layer        | Library                        | Version      | Purpose                                            |
 | ------------ | ------------------------------ | ------------ | -------------------------------------------------- |
-| Runtime      | Bun                            | latest       | JS runtime + package manager                       |
+| Runtime      | Node.js + npm                  | latest       | JS runtime + package manager                       |
 | Framework    | Express                        | **5.x**      | HTTP server (native async error support)           |
 | Language     | TypeScript                     | **5.x**      | Type safety, strict mode                           |
 | Auth         | better-auth                    | **1.6.0**    | Session-based auth engine (cookie + DB sessions)   |
@@ -135,14 +135,14 @@ backend/
 
 ```bash
 # Inside backend/
-bun init -y
+npm init -y
 
 # Runtime deps
-bun add express better-auth sequelize pg pg-hstore zod \
+npm install express better-auth sequelize pg pg-hstore zod \
         swagger-ui-express helmet cors dotenv pino pino-pretty
 
 # Dev deps
-bun add -d typescript tsx \
+npm install -D typescript tsx \
         @types/express @types/node @types/cors \
         @types/pg @types/swagger-ui-express eslint prettier
 ```
@@ -184,16 +184,16 @@ LOG_LEVEL=info
 cd backend
 
 # Start dev server
-bun run dev
+npm run dev
 
 # Should show:
 # Server running on http://localhost:9000
 # API docs at   http://localhost:9000/api-docs
 
 # Build check
-bun run build
+npm run build
 
 # Lint
-bun run lint
+npm run lint
 ```
 

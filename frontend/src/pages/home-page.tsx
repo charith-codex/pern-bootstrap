@@ -7,12 +7,12 @@ const features = [
   {
     icon: <Zap className="h-5 w-5" />,
     title: 'Blazing Fast',
-    description: 'Vite 8 + Bun for sub-second hot reloads and lightning-fast builds.',
+    description: 'Vite 8 + npm for sub-second hot reloads and lightning-fast builds.',
   },
   {
     icon: <Shield className="h-5 w-5" />,
     title: 'Auth Ready',
-    description: 'better-auth with email/password, session management and RSA-signed JWTs.',
+    description: 'better-auth with email/password, session management.',
   },
   {
     icon: <Layers className="h-5 w-5" />,
